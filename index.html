@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7k4tirVB3aMuCwq4k0TOSIUJx6DNefSkwKh1YE/2Oek='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SsRTS+++9j15SLopUryD9sg0XCV4sPn5/qEqWlQwqi8='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#FAF8F5">
@@ -507,6 +507,19 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .tl-chk li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--soft);line-height:1.55}
 .tl-chk li.done{color:var(--mute);text-decoration:line-through}
 .tl-note{margin-top:10px;padding:8px 11px;border-left:2px solid var(--walnut);border-radius:6px;background:var(--paper);font-size:12.5px;color:var(--soft)}
+.tl-refs{margin-top:16px;border:1px solid var(--sand);border-radius:12px;background:#fff;padding:13px 15px;box-shadow:var(--shadow)}
+.tl-refs-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--sand)}
+.tl-refs-h b{font-size:13.5px;color:var(--ink)}
+.tl-refs-h span{font-size:11.5px;color:var(--mute)}
+.tl-ref-list{list-style:none;margin:8px 0 0;padding:0}
+.tl-ref-item{padding:8px 0;border-top:1px solid var(--sand)}
+.tl-ref-item:first-child{border-top:0;padding-top:2px}
+.tl-ref-item:last-child{padding-bottom:0}
+.tl-ref-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}
+.tl-ref-link{font-size:13px;font-weight:500;color:var(--walnut-deep);text-decoration:underline;text-underline-offset:2px}
+.tl-ref-link:hover{color:var(--walnut)}
+.tl-ref-src{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--sand);background:var(--paper);font-size:10.5px;color:var(--mute)}
+.tl-ref-note{margin:3px 0 0;font-size:12px;line-height:1.55;color:var(--mute)}
 @media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}}
 @media print{.bar,.toc,.toc-mask,.toc-drawer{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
 </style>
@@ -5771,11 +5784,12 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
               h('div', { class: 'tl-dn', text: '顺推收官约 ' + tlComp.estimatedMoveInDate.replace(/-/g, '.') })))),
         Array.isArray(tl.leadAlerts) && tl.leadAlerts.length
           ? h('div', { class: 'tl-alerts' }, tl.leadAlerts.map(function (al, ai) {
-            var isRain = ai === 3 || al.id === 'alert-rain';
+            var isRain = al.id === 'alert-rain';
+            var numText = (ai + 1 < 10 ? '0' : '') + (ai + 1);
             return h('article', { class: 'tl-alert' + (isRain ? ' rain' : '') },
               h('div', { class: 'tl-alert-h' },
                 h('div', { style: 'display:flex;align-items:center;gap:7px' },
-                  h('span', { class: 'tl-alert-num', text: '0' + (ai + 1) }),
+                  h('span', { class: 'tl-alert-num', text: numText }),
                   h('b', { style: 'font-size:13.5px', text: al.title })),
                 filled(al.tag) ? h('span', { class: 'tl-alert-tag', text: al.tag }) : null),
               h('p', { style: 'margin:7px 0 0;font-size:12.5px;line-height:1.6', text: al.detail }));
@@ -5817,9 +5831,32 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
             filled(ph.note) ? h('div', { class: 'tl-note' }, h('b', { style: 'color:var(--walnut-deep)', text: '阶段备注：' }), ph.note) : null)));
       });
 
+      var tlRefsList = Array.isArray(tl.references)
+        ? tl.references.filter(function (ref) { return ref && filled(ref.title) && /^https?:\/\//i.test(String(ref.url || '').trim()); })
+        : [];
+      var tlRefsBox = tlRefsList.length
+        ? h('div', { class: 'tl-refs', id: 'sec-timeline-refs' },
+          h('div', { class: 'tl-refs-h' },
+            h('b', { text: '参考政策与官方来源' }),
+            h('span', { text: '具体细则以官方及经办机构正式公告为准' })),
+          h('ul', { class: 'tl-ref-list' }, tlRefsList.map(function (ref) {
+            return h('li', { class: 'tl-ref-item' },
+              h('div', { class: 'tl-ref-row' },
+                h('a', {
+                  class: 'tl-ref-link',
+                  href: String(ref.url).trim(),
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  text: ref.title,
+                }),
+                filled(ref.source) ? h('span', { class: 'tl-ref-src', text: ref.source }) : null),
+              filled(ref.note) ? h('p', { class: 'tl-ref-note', text: ref.note }) : null);
+          })))
+        : null;
+
       parts.push(chapter('sec-timeline', '六、', '装修时间计划表', [
         sub('sec-timeline-overview', '16', '进度总览与前置卡点', tlOverview),
-        sub('sec-timeline-phases', '17', '八阶段执行时间轴', h('div', { class: 'tl-list' }, tlPhaseNodes)),
+        sub('sec-timeline-phases', '17', '八阶段执行时间轴', h('div', null, h('div', { class: 'tl-list' }, tlPhaseNodes), tlRefsBox)),
       ]));
     }
 
